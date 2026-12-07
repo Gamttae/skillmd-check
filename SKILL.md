@@ -23,5 +23,7 @@ Exit code 0 means all passed, 1 means findings, 2 means a bad path or unreadable
 | SK008 | body under 50 chars | write the instructions |
 | SK009 | description starts with `[` | quote it; YAML reads `[...]` as a list |
 | SK010 | unquoted description has `: ` | quote it or use a `>` block |
+| SK011 | name equals a Claude Code command | rename it |
+| SK012 | description wrapped without `>` or `|` | use a `>` block |
 
 Report each finding with its rule ID and the fix from the table.
