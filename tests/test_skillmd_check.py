@@ -71,7 +71,7 @@ class T(unittest.TestCase):
 
     def test_find_skills_sorted_and_skips_hidden(self):
         with tempfile.TemporaryDirectory() as d:
-            for n in ("b", "a", ".git"):
+            for n in ("b", "a", ".git", "node_modules"):
                 os.makedirs(os.path.join(d, n))
                 open(os.path.join(d, n, "SKILL.md"), "w").write(doc(n))
             found = [os.path.basename(os.path.dirname(p)) for p in s.find_skills(d)]
