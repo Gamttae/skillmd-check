@@ -39,6 +39,8 @@ python3 scripts/skillmd_check.py . --no-folder-check
 SK006 (30 chars) and SK008 (50 chars) are this tool's own heuristics, not spec limits. The spec requires only a non-empty
 description and a 1024 character cap (SK005). SK003 follows the name rules in the spec.
 
+SK009 and SK010 look only at a plain one-line value. Inside a `>` or `|` block, a leading `[` or a `: ` is valid YAML, so they are deliberately not flagged there.
+
 SK007 layout caveat: the folder may also be `agent-skill-<name>` (a source checkout of a skill repo). Other layouts
 need `--no-folder-check`.
 
