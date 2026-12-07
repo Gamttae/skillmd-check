@@ -30,6 +30,8 @@ python3 scripts/skillmd_check.py . --no-folder-check
 | SK006 | `description` under 30 chars | add when to use it |
 | SK007 | `name` differs from folder name | rename the folder or the name |
 | SK008 | body under 50 chars | write the instructions |
+| SK009 | `description` starts with `[` (YAML parses a list) | quote it; the official skill-creator template emits `[TODO: ...]` ([anthropics/skills#239](https://github.com/anthropics/skills/issues/239), [#1957](https://github.com/anthropics/skills/issues/1957), [openai/codex#37052](https://github.com/openai/codex/issues/37052)) |
+| SK010 | unquoted `description` contains `: ` (invalid YAML) | quote it or use a `>` block ([anthropics/skills#338](https://github.com/anthropics/skills/issues/338)) |
 
 SK007 layout caveat: the folder may also be `agent-skill-<name>` (a source checkout of a skill repo). Other layouts
 need `--no-folder-check`.
@@ -39,6 +41,10 @@ need `--no-folder-check`.
 ```
 {"checked": 2, "failing": 1, "errors": [], "results": {"path/SKILL.md": [["SK006", "description too short to trigger reliably"]]}}
 ```
+
+## Related tools
+
+Other SKILL.md linters exist, for example [claudelint](https://claudelint.dev/) and [claude-skills-doctor](https://github.com/gulmezeren2-byte/claude-skills-doctor). skillmd-check is a minimal zero-dependency alternative: one file, stdlib only, works on any `SKILL.md` layout.
 
 ## Install as a skill
 
