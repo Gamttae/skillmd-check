@@ -21,5 +21,7 @@ Exit code 0 means all passed, 1 means findings, 2 means a bad path or unreadable
 | SK006 | description under 30 chars | add the trigger condition |
 | SK007 | name differs from folder | rename one; `agent-skill-<name>` folders are accepted; use `--no-folder-check` for other layouts |
 | SK008 | body under 50 chars | write the instructions |
+| SK009 | description starts with `[` | quote it; YAML reads `[...]` as a list |
+| SK010 | unquoted description has `: ` | quote it or use a `>` block |
 
 Report each finding with its rule ID and the fix from the table.
