@@ -79,6 +79,22 @@ class T(unittest.TestCase):
             t = "---\nname: demo-skill\ndescription: %s\n---\n%s" % (ok, BODY)
             self.assertNotIn("SK010", self.rules(t))
 
+    def test_builtin_command_name(self):
+        text = "---\nname: review\ndescription: Review a pull request for bugs and style problems before merge\n---\n" + BODY
+        self.assertIn("SK011", self.rules(text, path="review/SKILL.md"))
+        self.assertNotIn("SK011", self.rules(doc()))
+
+    def test_wrapped_description(self):
+        text = "---\nname: demo-skill\ndescription:\n  Use when you need to lint files and folders for problems and report them clearly\n---\n" + BODY
+        r = self.rules(text)
+        self.assertIn("SK012", r)
+        self.assertNotIn("SK004", r)
+        text2 = "---\nname: demo-skill\ndescription: Use when you lint files and folders for\n  problems and report them clearly\n---\n" + BODY
+        self.assertIn("SK012", self.rules(text2))
+        for ok in (">", "|", ">-"):
+            t = "---\nname: demo-skill\ndescription: %s\n  Use when you need to lint files and folders for problems\n---\n%s" % (ok, BODY)
+            self.assertNotIn("SK012", self.rules(t))
+
     def test_crlf(self):
         self.assertEqual(self.rules(doc(nl="\r\n")), [])
 
