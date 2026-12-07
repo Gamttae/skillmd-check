@@ -1,0 +1,13 @@
+[project]
+name = "skillmd-check"
+version = "0.2.0"
+description = "Zero-dependency linter for agent SKILL.md files"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+
+[project.scripts]
+skillmd-check = "skillmd_check:main"
+
+[tool.setuptools]
+package-dir = { "" = "scripts" }
+py-modules = ["skillmd_check"]
