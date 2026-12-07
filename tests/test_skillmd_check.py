@@ -138,6 +138,26 @@ class T(unittest.TestCase):
         self.assertNotIn("metadata (", msg)
         self.assertNotIn("SK013", [k for k, _ in s.check("demo-skill/SKILL.md", doc(), portable=True)])
 
+    def test_empty_or_blank_name_and_description(self):
+        # openai/skills#535: a validator accepted name/description that are empty after strip()
+        for v in ('""', '" "', ""):
+            t = "---\nname: %s\ndescription: %s\n---\n%s" % (v, v, BODY)
+            r = self.rules(t)
+            self.assertIn("SK002", r)
+            self.assertIn("SK004", r)
+
+    def test_utf8_file_under_ascii_locale(self):
+        # openai/skills#519: a validator read UTF-8 SKILL.md with the locale encoding and crashed
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "ko-skill"))
+            text = doc("ko-skill", "한국어 설명 \u2014 파일을 점검할 때 사용하세요. Use when checking files.")
+            with open(os.path.join(d, "ko-skill", "SKILL.md"), "w", encoding="utf-8") as f:
+                f.write(text)
+            env = dict(os.environ, LC_ALL="C", PYTHONUTF8="0", PYTHONIOENCODING="utf-8")
+            p = subprocess.run([sys.executable, s.__file__, d], capture_output=True, text=True, env=env)
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
     def test_crlf(self):
         self.assertEqual(self.rules(doc(nl="\r\n")), [])
 
