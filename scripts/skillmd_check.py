@@ -62,7 +62,7 @@ def check(path, text, folder_check=True):
 
 def find_skills(root):
     for d, dirs, files in os.walk(root):
-        dirs[:] = sorted(x for x in dirs if not x.startswith("."))
+        dirs[:] = sorted(x for x in dirs if not x.startswith(".") and x != "node_modules")
         if "SKILL.md" in files:
             yield os.path.join(d, "SKILL.md")
 
