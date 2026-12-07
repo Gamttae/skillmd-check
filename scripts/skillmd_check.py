@@ -4,7 +4,9 @@ import argparse, json, os, re, sys
 
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 # Commands listed on https://code.claude.com/docs/en/commands as read on 2026-12-07. Some need a feature or plan,
-# and the list changes between versions. The docs do not say what happens when a skill uses one of these names.
+# and the list changes between versions. Commands the docs mark "Removed" (pr-comments, ultraplan, vim) are left out.
+# Clash rules are in the skills docs, "Resolve skills that share a name" (read 2026-12-07).
+RESERVED = {"ship", "ship-local", "steward"}
 BUILTIN_COMMANDS = {
     "access", "add-dir", "advisor", "agents", "artifact-capabilities", "artifact-diagramming",
     "artifacts", "auto-mode-setup", "autocompact", "autofix-pr", "background", "batch", "branch", "btw",
@@ -15,13 +17,13 @@ BUILTIN_COMMANDS = {
     "hooks", "ide", "import", "init", "insights", "install-github-app", "install-slack-app",
     "keybindings", "list-agents", "login", "logout", "loop", "mcp", "memory", "mobile", "model",
     "motion", "output-style", "passes", "permissions", "plan", "plugin", "plugin-authoring", "powerup",
-    "pr-comments", "privacy-settings", "radio", "rate-limit-options", "recap", "release-notes",
+    "privacy-settings", "radio", "rate-limit-options", "recap", "release-notes",
     "reload-plugins", "reload-skills", "remote-control", "remote-env", "rename", "restart", "resume",
     "review", "rewind", "run", "run-skill-generator", "sandbox", "schedule", "scroll-speed",
     "security-review", "setup-bedrock", "setup-vertex", "ship", "simplify", "skill-doctor", "skills",
     "slides", "stats", "status", "statusline", "steward", "stickers", "stop", "subtask", "tasks",
-    "team-onboarding", "teleport", "terminal-setup", "theme", "tui", "ultraplan", "ultrareview",
-    "update-config", "upgrade", "usage", "usage-credits", "verify", "vim", "voice", "web-setup",
+    "team-onboarding", "teleport", "terminal-setup", "theme", "tui", "ultrareview",
+    "update-config", "upgrade", "usage", "usage-credits", "verify", "voice", "web-setup",
     "whiteboard", "workflow-authoring", "workflows"
 }
 
@@ -46,11 +48,25 @@ def parse_frontmatter(text):
     head = parts[0].strip("\n")
     rest = parts[1]
     body = rest.split("\n", 1)[1] if "\n" in rest else ""
-    data = {}
+    data, key, buf, mode = {}, None, [], None
+
+    def flush():
+        if key is not None:
+            sep = "\n" if mode == "|" else " "
+            data[key] = sep.join(x.strip() for x in buf if x.strip()).strip()
+
     for line in head.splitlines():
         if ":" in line and not line.startswith((" ", "\t")):
-            k, v = line.split(":", 1)
-            data[k.strip()] = _unquote(v)
+            flush()
+            key, v = line.split(":", 1)
+            key, v = key.strip(), v.strip()
+            if v in (">", "|", ">-", "|-", ">+", "|+"):
+                mode, buf = v[0], []
+            else:
+                mode, buf = None, [_unquote(v)]
+        elif key is not None:
+            buf.append(line)
+    flush()
     return data, body.lstrip("\n")
 
 
@@ -77,8 +93,9 @@ def wrapped_description(text):
             first = line.split(":", 1)[1].strip()
             if first[:1] in ("|", ">", '"', "'"):
                 return False
-            nxt = lines[i + 1] if i + 1 < len(lines) else ""
-            return nxt.startswith((" ", "\t")) and nxt.strip() != "" and not nxt.strip().startswith("- ")
+            rest = [x for x in lines[i + 1:] if x.strip()]
+            nxt = rest[0] if rest else ""
+            return nxt.startswith((" ", "\t")) and not nxt.strip().startswith("- ")
     return False
 
 
@@ -97,8 +114,10 @@ def check(path, text, folder_check=True):
         folder = os.path.basename(os.path.dirname(os.path.abspath(path)))
         if folder not in (name, "agent-skill-" + name):
             out.append(("SK007", "name '%s' differs from folder '%s'" % (name, folder)))
-    if name in BUILTIN_COMMANDS:
-        out.append(("SK011", "name '%s' is also a Claude Code command in the docs (read 2026-12-07); the docs do not say which wins, so rename to be safe" % name))
+    if name in RESERVED:
+        out.append(("SK011", "name '%s' is reserved: where /ship is available Claude Code loads its bundled skill, not yours (skills docs, read 2026-12-07)" % name))
+    elif name in BUILTIN_COMMANDS:
+        out.append(("SK011", "name '%s' is also a Claude Code command: in a local terminal session your skill replaces it, but not its aliases (skills docs, read 2026-12-07); rename it if that is not what you want" % name))
     desc = fm.get("description", "")
     wrapped = wrapped_description(text)
     if not desc and wrapped:
@@ -140,6 +159,8 @@ def main(argv=None):
             errors.append("%s: no such file or directory" % root)
             continue
         files = [root] if os.path.isfile(root) else list(find_skills(root))
+        if not files:
+            errors.append("%s: no SKILL.md found" % root)
         for f in files:
             try:
                 with open(f, encoding="utf-8") as fh:
