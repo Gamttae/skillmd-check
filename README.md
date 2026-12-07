@@ -41,6 +41,8 @@ description and a 1024 character cap (SK005). SK003 follows the name rules in th
 
 SK009 and SK010 look only at a plain one-line value. Inside a `>` or `|` block, a leading `[` or a `: ` is valid YAML, so they are deliberately not flagged there.
 
+Regression tests cover two failures other validators were reported to have: a name or description that is empty after strip ([openai/skills#535](https://github.com/openai/skills/issues/535)) and a UTF-8 file read under a non-UTF-8 locale ([openai/skills#519](https://github.com/openai/skills/issues/519)). It uses no PyYAML, which [openai/skills#518](https://github.com/openai/skills/issues/518) reports missing. Those issues describe a different tool (skill-creator's quick_validate.py); I did not run that tool.
+
 SK007 layout caveat: the folder may also be `agent-skill-<name>` (a source checkout of a skill repo). Other layouts
 need `--no-folder-check`.
 
