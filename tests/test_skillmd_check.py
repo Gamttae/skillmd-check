@@ -128,6 +128,16 @@ class T(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("no SKILL.md found", err)
 
+    def test_portable_flag_reports_keys_outside_the_spec(self):
+        text = "---\nname: demo-skill\ndescription: " + DESC + "\nversion: 1.0\nargument-hint: <file>\nmetadata:\n  author: me\n---\n" + BODY
+        self.assertNotIn("SK013", self.rules(text))
+        r = s.check("demo-skill/SKILL.md", text, portable=True)
+        msg = [m for k, m in r if k == "SK013"][0]
+        self.assertIn("argument-hint (Claude Code only)", msg)
+        self.assertIn("version (not in the spec or the Claude Code docs)", msg)
+        self.assertNotIn("metadata (", msg)
+        self.assertNotIn("SK013", [k for k, _ in s.check("demo-skill/SKILL.md", doc(), portable=True)])
+
     def test_crlf(self):
         self.assertEqual(self.rules(doc(nl="\r\n")), [])
 
