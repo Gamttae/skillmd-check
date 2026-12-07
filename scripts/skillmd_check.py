@@ -3,6 +3,27 @@
 import argparse, json, os, re, sys
 
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+# Commands listed on https://code.claude.com/docs/en/commands as read on 2026-12-07. Some need a feature or plan,
+# and the list changes between versions. The docs do not say what happens when a skill uses one of these names.
+BUILTIN_COMMANDS = {
+    "access", "add-dir", "advisor", "agents", "artifact-capabilities", "artifact-diagramming",
+    "artifacts", "auto-mode-setup", "autocompact", "autofix-pr", "background", "batch", "branch", "btw",
+    "bug", "cd", "chrome", "claude-api", "claude-approvals", "claude-in-chrome", "clear", "code-review",
+    "color", "compact", "config", "context", "copy", "cost", "dataviz", "debug", "deep-research",
+    "design", "design-login", "design-sync", "desktop", "diff", "doctor", "effort", "exit", "export",
+    "fast", "feedback", "fewer-permission-prompts", "focus", "fork", "goal", "heapdump", "help",
+    "hooks", "ide", "import", "init", "insights", "install-github-app", "install-slack-app",
+    "keybindings", "list-agents", "login", "logout", "loop", "mcp", "memory", "mobile", "model",
+    "motion", "output-style", "passes", "permissions", "plan", "plugin", "plugin-authoring", "powerup",
+    "pr-comments", "privacy-settings", "radio", "rate-limit-options", "recap", "release-notes",
+    "reload-plugins", "reload-skills", "remote-control", "remote-env", "rename", "restart", "resume",
+    "review", "rewind", "run", "run-skill-generator", "sandbox", "schedule", "scroll-speed",
+    "security-review", "setup-bedrock", "setup-vertex", "ship", "simplify", "skill-doctor", "skills",
+    "slides", "stats", "status", "statusline", "steward", "stickers", "stop", "subtask", "tasks",
+    "team-onboarding", "teleport", "terminal-setup", "theme", "tui", "ultraplan", "ultrareview",
+    "update-config", "upgrade", "usage", "usage-credits", "verify", "vim", "voice", "web-setup",
+    "whiteboard", "workflow-authoring", "workflows"
+}
 
 
 def _unquote(v):
@@ -45,6 +66,22 @@ def raw_description(text):
     return None
 
 
+def wrapped_description(text):
+    """True when description is a plain (unquoted, no | or >) scalar continued on indented lines."""
+    text = text.replace("\r\n", "\n").lstrip("\ufeff")
+    if not text.startswith("---"):
+        return False
+    lines = text[3:].split("\n---", 1)[0].splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("description:"):
+            first = line.split(":", 1)[1].strip()
+            if first[:1] in ("|", ">", '"', "'"):
+                return False
+            nxt = lines[i + 1] if i + 1 < len(lines) else ""
+            return nxt.startswith((" ", "\t")) and nxt.strip() != "" and not nxt.strip().startswith("- ")
+    return False
+
+
 def check(path, text, folder_check=True):
     """Return a list of (rule, message)."""
     out = []
@@ -60,8 +97,13 @@ def check(path, text, folder_check=True):
         folder = os.path.basename(os.path.dirname(os.path.abspath(path)))
         if folder not in (name, "agent-skill-" + name):
             out.append(("SK007", "name '%s' differs from folder '%s'" % (name, folder)))
+    if name in BUILTIN_COMMANDS:
+        out.append(("SK011", "name '%s' is also a Claude Code command in the docs (read 2026-12-07); the docs do not say which wins, so rename to be safe" % name))
     desc = fm.get("description", "")
-    if not desc:
+    wrapped = wrapped_description(text)
+    if not desc and wrapped:
+        pass  # SK012 explains this case
+    elif not desc:
         out.append(("SK004", "frontmatter has no description"))
     elif len(desc) > 1024:
         out.append(("SK005", "description over 1024 chars"))
@@ -72,6 +114,8 @@ def check(path, text, folder_check=True):
         out.append(("SK009", "description starts with '[': YAML parses it as a list, not text (quote it)"))
     elif raw and raw[0] not in "\"'|>" and ": " in raw:
         out.append(("SK010", "unquoted description contains ': ': invalid YAML (quote it or use a > block)"))
+    if wrapped:
+        out.append(("SK012", "description wraps onto indented lines without | or >: valid YAML, but reported as not loaded by Claude Code (anthropics/claude-code#11322, closed unfixed, not re-tested on current versions); use a > block"))
     if len(body.strip()) < 50:
         out.append(("SK008", "body is nearly empty"))
     return out
