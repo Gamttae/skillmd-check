@@ -32,6 +32,8 @@ python3 scripts/skillmd_check.py . --no-folder-check
 | SK008 | body under 50 chars | write the instructions |
 | SK009 | `description` starts with `[` (YAML parses a list) | quote it; the official skill-creator template emits `[TODO: ...]` ([anthropics/skills#239](https://github.com/anthropics/skills/issues/239), [#1957](https://github.com/anthropics/skills/issues/1957), [openai/codex#37052](https://github.com/openai/codex/issues/37052)) |
 | SK010 | unquoted `description` contains `: ` (invalid YAML) | quote it or use a `>` block ([anthropics/skills#338](https://github.com/anthropics/skills/issues/338)) |
+| SK011 | `name` equals a Claude Code command listed in the [commands docs](https://code.claude.com/docs/en/commands) (read 2026-12-07) | rename it; the docs do not say which one wins on a clash, and the list changes by version |
+| SK012 | `description` wraps onto indented lines without `\|` or `>` (what Prettier does) | use a `>` block. Reported as not loaded in [anthropics/claude-code#11322](https://github.com/anthropics/claude-code/issues/11322) (closed as not planned, not re-tested on current versions) |
 
 SK007 layout caveat: the folder may also be `agent-skill-<name>` (a source checkout of a skill repo). Other layouts
 need `--no-folder-check`.
