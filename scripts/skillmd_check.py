@@ -33,6 +33,18 @@ def parse_frontmatter(text):
     return data, body.lstrip("\n")
 
 
+def raw_description(text):
+    """Return the raw (unparsed) value after 'description:' in the frontmatter, or None."""
+    text = text.replace("\r\n", "\n").lstrip("\ufeff")
+    if not text.startswith("---"):
+        return None
+    head = text[3:].split("\n---", 1)[0]
+    for line in head.splitlines():
+        if line.startswith("description:"):
+            return line.split(":", 1)[1].strip()
+    return None
+
+
 def check(path, text, folder_check=True):
     """Return a list of (rule, message)."""
     out = []
@@ -55,6 +67,11 @@ def check(path, text, folder_check=True):
         out.append(("SK005", "description over 1024 chars"))
     elif len(desc) < 30:
         out.append(("SK006", "description too short to trigger reliably"))
+    raw = raw_description(text)
+    if raw and raw[0] == "[":
+        out.append(("SK009", "description starts with '[': YAML parses it as a list, not text (quote it)"))
+    elif raw and raw[0] not in "\"'|>" and ": " in raw:
+        out.append(("SK010", "unquoted description contains ': ': invalid YAML (quote it or use a > block)"))
     if len(body.strip()) < 50:
         out.append(("SK008", "body is nearly empty"))
     return out
