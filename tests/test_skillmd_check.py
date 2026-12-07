@@ -89,11 +89,44 @@ class T(unittest.TestCase):
         r = self.rules(text)
         self.assertIn("SK012", r)
         self.assertNotIn("SK004", r)
-        text2 = "---\nname: demo-skill\ndescription: Use when you lint files and folders for\n  problems and report them clearly\n---\n" + BODY
-        self.assertIn("SK012", self.rules(text2))
-        for ok in (">", "|", ">-"):
-            t = "---\nname: demo-skill\ndescription: %s\n  Use when you need to lint files and folders for problems\n---\n%s" % (ok, BODY)
-            self.assertNotIn("SK012", self.rules(t))
+        text2 = "---\nname: demo-skill\ndescription: Use when you lint files and folders for\n\n  problems and report them clearly\n---\n" + BODY
+        self.assertEqual(self.rules(text2), ["SK012"])
+        short = "---\nname: demo-skill\ndescription: Lint files\n  and folders for problems\n---\n" + BODY
+        self.assertEqual(self.rules(short), ["SK012"])
+
+    def test_block_scalar_descriptions_are_clean(self):
+        line = "Use when you need to lint files and folders for problems and report them. "
+        for mark in (">", "|", ">-", "|-"):
+            t = "---\nname: demo-skill\ndescription: %s\n  %s\n  %s\n---\n%s" % (mark, line, line, BODY)
+            self.assertEqual(self.rules(t), [], mark)
+        fm, _ = s.parse_frontmatter("---\nname: x\ndescription: >\n  one\n  two\n---\nb")
+        self.assertEqual(fm["description"], "one two")
+        fm, _ = s.parse_frontmatter("---\nname: x\ndescription: |\n  one\n  two\n---\nb")
+        self.assertEqual(fm["description"], "one\ntwo")
+
+    def test_long_block_description_hits_sk005(self):
+        t = "---\nname: demo-skill\ndescription: >\n  " + "\n  ".join(["Use when you lint files and folders."] * 40) + "\n---\n" + BODY
+        self.assertIn("SK005", self.rules(t))
+
+    def test_block_description_may_start_with_bracket_or_colon(self):
+        t = "---\nname: demo-skill\ndescription: >\n  [TODO] Use when linting: files and folders for problems\n---\n" + BODY
+        self.assertEqual(self.rules(t), [])
+
+    def test_bom(self):
+        self.assertEqual(self.rules("\ufeff" + doc()), [])
+        self.assertEqual(self.rules("\ufeff" + doc(desc="[TODO] explain what the skill does and when")), ["SK009"])
+
+    def test_removed_commands_and_reserved_names(self):
+        for n in ("vim", "pr-comments", "ultraplan"):
+            self.assertNotIn("SK011", self.rules(doc(name=n), path=n + "/SKILL.md"))
+        r = s.check("ship/SKILL.md", doc(name="ship"))
+        self.assertTrue(any(k == "SK011" and "reserved" in m for k, m in r))
+
+    def test_empty_directory_is_an_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, _, err = self.run_main([d])
+            self.assertEqual(code, 2)
+            self.assertIn("no SKILL.md found", err)
 
     def test_crlf(self):
         self.assertEqual(self.rules(doc(nl="\r\n")), [])
