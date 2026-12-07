@@ -32,8 +32,11 @@ python3 scripts/skillmd_check.py . --no-folder-check
 | SK008 | body under 50 chars | write the instructions |
 | SK009 | `description` starts with `[` (YAML parses a list) | quote it; the official skill-creator template emits `[TODO: ...]` ([anthropics/skills#239](https://github.com/anthropics/skills/issues/239), [#1957](https://github.com/anthropics/skills/issues/1957), [openai/codex#37052](https://github.com/openai/codex/issues/37052)) |
 | SK010 | unquoted `description` contains `: ` (invalid YAML) | quote it or use a `>` block ([anthropics/skills#338](https://github.com/anthropics/skills/issues/338)) |
-| SK011 | `name` equals a Claude Code command listed in the [commands docs](https://code.claude.com/docs/en/commands) (read 2026-12-07) | rename it; the docs do not say which one wins on a clash, and the list changes by version |
+| SK011 | `name` equals a Claude Code command listed in the [commands docs](https://code.claude.com/docs/en/commands) (read 2026-12-07; commands the docs mark "Removed" are left out) | in a local terminal session your skill replaces the built-in command but not its aliases, and `ship`, `ship-local`, `steward` are reserved so yours is not loaded ([skills docs](https://code.claude.com/docs/en/skills), "Resolve skills that share a name"). Rename it unless you mean to shadow it |
 | SK012 | `description` wraps onto indented lines without `\|` or `>` (what Prettier does) | use a `>` block. Reported as not loaded in [anthropics/claude-code#11322](https://github.com/anthropics/claude-code/issues/11322) (closed as not planned, not re-tested on current versions) |
+
+SK006 (30 chars) and SK008 (50 chars) are this tool's own heuristics, not spec limits. The spec requires only a non-empty
+description and a 1024 character cap (SK005). SK003 follows the name rules in the spec.
 
 SK007 layout caveat: the folder may also be `agent-skill-<name>` (a source checkout of a skill repo). Other layouts
 need `--no-folder-check`.
@@ -46,7 +49,7 @@ need `--no-folder-check`.
 
 ## Related tools
 
-Other SKILL.md linters exist, for example [claudelint](https://claudelint.dev/) and [claude-skills-doctor](https://github.com/gulmezeren2-byte/claude-skills-doctor). skillmd-check is a minimal zero-dependency alternative: one file, stdlib only, works on any `SKILL.md` layout.
+Other SKILL.md linters exist, for example [claudelint](https://claudelint.dev/) [claude-skills-doctor](https://github.com/gulmezeren2-byte/claude-skills-doctor) and [google/skill-reach](https://github.com/google/skill-reach) (described on its repo page as an evaluation suite for skill triggering and collision detection; I did not check what it lints). skillmd-check is a minimal zero-dependency alternative: one file, stdlib only, works on any `SKILL.md` layout.
 
 ## Install as a skill
 
