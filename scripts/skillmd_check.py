@@ -6,6 +6,10 @@ NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 # Commands listed on https://code.claude.com/docs/en/commands as read on 2026-12-07. Some need a feature or plan,
 # and the list changes between versions. Commands the docs mark "Removed" (pr-comments, ultraplan, vim) are left out.
 # Clash rules are in the skills docs, "Resolve skills that share a name" (read 2026-12-07).
+SPEC_FIELDS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+# Extra fields the Claude Code skills docs list (read 2026-12-07); other tools may reject them.
+CLAUDE_CODE_FIELDS = {"when_to_use", "argument-hint", "arguments", "disable-model-invocation", "user-invocable",
+                      "disallowed-tools", "model", "effort", "context", "agent", "background", "hooks", "paths", "shell"}
 RESERVED = {"ship", "ship-local", "steward"}
 BUILTIN_COMMANDS = {
     "access", "add-dir", "advisor", "agents", "artifact-capabilities", "artifact-diagramming",
@@ -99,7 +103,17 @@ def wrapped_description(text):
     return False
 
 
-def check(path, text, folder_check=True):
+def frontmatter_keys(text):
+    """Top-level keys of the frontmatter block, in order."""
+    text = text.replace("\r\n", "\n").lstrip("\ufeff")
+    if not text.startswith("---"):
+        return []
+    head = text[3:].split("\n---", 1)[0]
+    return [l.split(":", 1)[0].strip() for l in head.splitlines()
+            if ":" in l and not l.startswith((" ", "\t", "#", "-"))]
+
+
+def check(path, text, folder_check=True, portable=False):
     """Return a list of (rule, message)."""
     out = []
     fm, body = parse_frontmatter(text)
@@ -135,6 +149,17 @@ def check(path, text, folder_check=True):
         out.append(("SK010", "unquoted description contains ': ': invalid YAML (quote it or use a > block)"))
     if wrapped:
         out.append(("SK012", "description wraps onto indented lines without | or >: valid YAML, but reported as not loaded by Claude Code (anthropics/claude-code#11322, closed unfixed, not re-tested on current versions); use a > block"))
+    if portable:
+        extra = [k for k in frontmatter_keys(text) if k not in SPEC_FIELDS]
+        if extra:
+            cc = [k for k in extra if k in CLAUDE_CODE_FIELDS]
+            other = [k for k in extra if k not in CLAUDE_CODE_FIELDS]
+            parts = []
+            if cc:
+                parts.append("%s (Claude Code only)" % ", ".join(cc))
+            if other:
+                parts.append("%s (not in the spec or the Claude Code docs)" % ", ".join(other))
+            out.append(("SK013", "frontmatter keys outside the spec: %s. Strict loaders reject them: anthropics/skills skill-creator quick_validate.py, google/adk-go#1957. Remove them, or move author/version-style data under metadata" % "; ".join(parts)))
     if len(body.strip()) < 50:
         out.append(("SK008", "body is nearly empty"))
     return out
@@ -151,6 +176,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description="Validate SKILL.md files")
     p.add_argument("paths", nargs="*", default=["."])
     p.add_argument("--json", action="store_true")
+    p.add_argument("--portable", action="store_true", help="also report frontmatter keys outside the six spec fields (SK013)")
     p.add_argument("--no-folder-check", action="store_true", help="skip SK007 (name vs folder)")
     a = p.parse_args(argv)
     results, errors = {}, []
@@ -164,7 +190,7 @@ def main(argv=None):
         for f in files:
             try:
                 with open(f, encoding="utf-8") as fh:
-                    results[f] = check(f, fh.read(), not a.no_folder_check)
+                    results[f] = check(f, fh.read(), not a.no_folder_check, a.portable)
             except (OSError, UnicodeDecodeError) as e:
                 errors.append("%s: %s" % (f, e))
     bad = sum(1 for v in results.values() if v)
