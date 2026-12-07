@@ -66,6 +66,19 @@ class T(unittest.TestCase):
         _, body = s.parse_frontmatter("---\nname: x\n---\n- item one\n")
         self.assertTrue(body.startswith("- item"))
 
+    def test_description_starting_with_bracket(self):
+        text = "---\nname: demo-skill\ndescription: [TODO: Complete and informative explanation of what the skill does]\n---\n" + BODY
+        self.assertIn("SK009", self.rules(text))
+        quoted = "---\nname: demo-skill\ndescription: \"[TODO] explain what the skill does and when\"\n---\n" + BODY
+        self.assertNotIn("SK009", self.rules(quoted))
+
+    def test_unquoted_colon_in_description(self):
+        text = "---\nname: demo-skill\ndescription: Use when linting: files and folders for problems\n---\n" + BODY
+        self.assertIn("SK010", self.rules(text))
+        for ok in ('"Use when linting: files and folders"', "'Use when linting: files and folders'", "Use when linting files, folders; colons:here are fine"):
+            t = "---\nname: demo-skill\ndescription: %s\n---\n%s" % (ok, BODY)
+            self.assertNotIn("SK010", self.rules(t))
+
     def test_crlf(self):
         self.assertEqual(self.rules(doc(nl="\r\n")), [])
 
