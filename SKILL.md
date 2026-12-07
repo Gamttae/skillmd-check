@@ -5,4 +5,21 @@ description: Use when the user wants to validate, audit or lint agent SKILL.md f
 
 # skillmd-check
 
-Run `python3 scripts/skillmd_check.py <dir-or-SKILL.md> [--json]`. Report each finding with its rule ID (SK001 to SK008) and suggest the fix. Exit code 1 means at least one skill failed.
+Run `python3 scripts/skillmd_check.py <dir-or-SKILL.md> [--json] [--no-folder-check]`.
+
+Exit code 0 means all passed, 1 means findings, 2 means a bad path or unreadable file.
+
+## Rules and fixes
+
+| ID | Finding | Fix |
+|----|---------|-----|
+| SK001 | no frontmatter | start the file with a `---` block and close it |
+| SK002 | no name | add `name:` |
+| SK003 | bad name | lowercase letters, digits, single hyphens, max 64 chars |
+| SK004 | no description | say what it does and when to use it |
+| SK005 | description over 1024 chars | shorten; trigger first |
+| SK006 | description under 30 chars | add the trigger condition |
+| SK007 | name differs from folder | rename one; `agent-skill-<name>` folders are accepted; use `--no-folder-check` for other layouts |
+| SK008 | body under 50 chars | write the instructions |
+
+Report each finding with its rule ID and the fix from the table.
