@@ -1,6 +1,14 @@
 # skillmd-check
 
 Zero-dependency Python linter for agent `SKILL.md` files (Claude Code, Codex, Gemini CLI style skills).
+## Install
+
+```bash
+pip install skillmd-check
+# or, without pip (needs Python 3.11+ on PATH):
+npx skillmd-check
+```
+
 
 ## Usage
 
