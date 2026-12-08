@@ -3,7 +3,13 @@ name = "skillmd-check"
 version = "0.3.0"
 description = "Zero-dependency linter for agent SKILL.md files"
 requires-python = ">=3.11"
+readme = "README.md"
 license = { text = "MIT" }
+keywords = ["agent-skills", "SKILL.md", "claude-code"]
+
+[project.urls]
+Homepage = "https://github.com/Gamttae/skillmd-check"
+Issues = "https://github.com/Gamttae/skillmd-check/issues"
 
 [project.scripts]
 skillmd-check = "skillmd_check:main"
